@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="theme-color" content="#E9E6DD">
+<title>Carnet d'entretien</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E9E6DD;
+    --card:#F7F5EF;
+    --ink:#23211C;
+    --accent:#3A4A63;      /* encre de registre */
+    --accent-soft:#8791a3;
+    --muted:#867F72;
+    --line:#D6D1C4;
+    --line-soft:#E2DED2;
+    --radius:16px;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);}
+  body{overflow-x:hidden;
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    padding:
+      calc(env(safe-area-inset-top) + 22px)
+      calc(env(safe-area-inset-right) + 20px)
+      calc(env(safe-area-inset-bottom) + 40px)
+      calc(env(safe-area-inset-left) + 20px);
+    max-width:560px;margin:0 auto;
+    -webkit-user-select:none;user-select:none;
+  }
+
+  /* ---- En-tête ---- */
+  .eyebrow{
+    font-family:var(--sans);
+    font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--muted);font-weight:600;margin:0 0 8px;
+  }
+  .date{
+    font-family:var(--serif);
+    font-size:32px;line-height:1.05;font-weight:500;margin:0;
+    letter-spacing:-.01em;text-transform:capitalize;
+  }
+  .date .day-num{color:var(--accent);}
+
+  #dayPanel{touch-action:pan-y;}
+  .day-sub{
+    display:flex;align-items:center;gap:12px;margin-top:10px;min-height:24px;
+  }
+  .rel{
+    font-size:13px;color:var(--muted);letter-spacing:.02em;
+  }
+  .today-btn{
+    display:none;background:var(--accent);color:#fff;border:none;
+    font-family:var(--sans);font-size:12.5px;font-weight:600;
+    padding:6px 12px;border-radius:999px;cursor:pointer;
+  }
+  .today-btn:active{opacity:.85;}
+  .day-sub.past .today-btn{display:inline-block;}
+  .swipe-hint{
+    text-align:center;font-size:12px;color:var(--muted);opacity:.6;
+    margin:16px 0 0;letter-spacing:.06em;
+  }
+
+  /* ---- Sections ---- */
+  section{margin-top:34px;}
+  .sec-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .sec-title{
+    font-family:var(--serif);font-size:20px;font-weight:500;margin:0;
+  }
+  .sec-count{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;}
+
+  /* ---- Liste du jour ---- */
+  .list{display:flex;flex-direction:column;gap:10px;}
+  .item{
+    display:flex;align-items:center;gap:14px;
+    background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px 18px;
+    cursor:pointer;transition:border-color .18s, background .18s, transform .06s;
+  }
+  .item:active{transform:scale(.985);}
+  .item.done{border-color:var(--accent);background:#EEF0F4;}
+  .box{
+    flex:0 0 auto;width:26px;height:26px;border-radius:8px;
+    border:2px solid var(--line);background:transparent;
+    display:grid;place-items:center;transition:all .18s;
+  }
+  .item.done .box{background:var(--accent);border-color:var(--accent);}
+  .box svg{width:15px;height:15px;stroke:#fff;stroke-width:3;fill:none;
+    stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .22s ease;}
+  .item.done .box svg{stroke-dashoffset:0;}
+  .item .labels{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .item .name{font-size:16.5px;font-weight:500;transition:color .18s;}
+  .item.done .name{color:var(--accent);}
+  .item .note{font-size:12.5px;color:var(--muted);line-height:1.3;}
+
+  .empty-note{
+    color:var(--muted);font-size:14.5px;line-height:1.5;
+    background:var(--card);border:1px dashed var(--line);
+    border-radius:var(--radius);padding:18px;text-align:center;
+  }
+
+  /* ---- Vue d'ensemble ---- */
+  .month-nav{display:flex;align-items:center;gap:10px;}
+  .month-nav button{
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    width:32px;height:32px;border-radius:9px;font-size:15px;cursor:pointer;
+    display:grid;place-items:center;line-height:1;
+  }
+  .month-nav button:active{background:var(--line-soft);}
+  .month-label{
+    font-family:var(--serif);font-size:16px;min-width:120px;text-align:center;
+    text-transform:capitalize;
+  }
+  .weekdays{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:6px;
+    margin-bottom:6px;
+  }
+  .weekdays span{
+    text-align:center;font-size:11px;color:var(--muted);font-weight:600;
+    letter-spacing:.04em;
+  }
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+  .cell{
+    aspect-ratio:1/1;border-radius:9px;border:1px solid var(--line-soft);
+    background:var(--card);position:relative;cursor:pointer;
+    display:grid;place-items:center;
+    font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;
+    transition:transform .06s;
+  }
+  .cell.blank{background:transparent;border-color:transparent;cursor:default;}
+  .cell:not(.blank):active{transform:scale(.9);}
+  .cell .fill{
+    position:absolute;inset:0;border-radius:8px;background:var(--accent);
+    opacity:0;transition:opacity .2s;
+  }
+  .cell .num{position:relative;z-index:1;}
+  .cell.has .num{color:#fff;font-weight:600;}
+  .cell.today{outline:2px solid var(--accent);outline-offset:1px;}
+  .cell.today:not(.has) .num{color:var(--accent);font-weight:600;}
+  .cell.sel{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent-soft);}
+
+  .detail{
+    margin-top:14px;min-height:20px;font-size:14.5px;color:var(--muted);
+    line-height:1.5;
+  }
+  .detail b{color:var(--ink);font-weight:600;}
+
+  .stat{
+    margin-top:26px;padding-top:18px;border-top:1px solid var(--line-soft);
+    font-size:14.5px;color:var(--muted);
+  }
+  .stat b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums;}
+
+  /* ---- Bouton modifier ---- */
+  .edit-btn{
+    display:inline-flex;align-items:center;gap:7px;margin-top:26px;
+    background:none;border:none;color:var(--muted);font-family:var(--sans);
+    font-size:14px;cursor:pointer;padding:6px 0;
+  }
+  .edit-btn:active{color:var(--ink);}
+  .edit-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;}
+
+  /* ---- Panneau d'édition ---- */
+  .sheet-backdrop{
+    position:fixed;inset:0;background:rgba(35,33,28,.34);
+    opacity:0;pointer-events:none;transition:opacity .22s;z-index:10;
+  }
+  .sheet-backdrop.open{opacity:1;pointer-events:auto;}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:11;
+    background:var(--paper);border-radius:22px 22px 0 0;
+    padding:24px 20px calc(env(safe-area-inset-bottom) + 24px);
+    max-width:560px;margin:0 auto;
+    transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);
+    box-shadow:0 -8px 40px rgba(35,33,28,.2);
+  }
+  .sheet.open{transform:translateY(0);}
+  .sheet h2{font-family:var(--serif);font-weight:500;font-size:20px;margin:0 0 4px;}
+  .sheet p.sub{margin:0 0 18px;color:var(--muted);font-size:13.5px;}
+  .ex-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .ex-fields{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .ex-row input{
+    width:100%;font-family:var(--sans);font-size:16px;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:11px;
+    padding:12px 14px;-webkit-user-select:text;user-select:text;
+  }
+  .ex-row input.note-input{font-size:13.5px;padding:9px 14px;color:var(--muted);}
+  .ex-row input:focus{outline:none;border-color:var(--accent);}
+  .ex-row .rm{
+    flex:0 0 auto;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
+    background:var(--card);color:var(--muted);font-size:18px;cursor:pointer;
+    display:grid;place-items:center;line-height:1;
+  }
+  .ex-row .rm:active{background:var(--line-soft);}
+  .add-row{display:flex;gap:10px;margin-top:14px;}
+  .add-row input{
+    flex:1;font-family:var(--sans);font-size:16px;
+    background:var(--card);border:1px solid var(--line);border-radius:11px;
+    padding:12px 14px;-webkit-user-select:text;user-select:text;
+  }
+  .add-row input:focus{outline:none;border-color:var(--accent);}
+  .add-row button, .done-btn{
+    font-family:var(--sans);font-size:15px;font-weight:600;cursor:pointer;
+    border-radius:11px;border:none;
+  }
+  .add-row button{background:var(--accent);color:#fff;padding:0 18px;}
+  .done-btn{
+    width:100%;margin-top:22px;background:var(--ink);color:var(--paper);
+    padding:15px;font-size:16px;
+  }
+  .done-btn:active,.add-row button:active{opacity:.85;}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;}
+  }
+</style>
+</head>
+<body>
+  <div id="dayPanel">
+  <header>
+    <p class="eyebrow">Carnet d'entretien</p>
+    <h1 class="date" id="dateLine"></h1>
+    <div class="day-sub">
+      <span class="rel" id="relLabel"></span>
+      <button class="today-btn" id="todayBtn">Revenir à aujourd'hui</button>
+    </div>
+  </header>
+
+  <section class="day-section">
+    <div class="sec-head">
+      <h2 class="sec-title">Exercices</h2>
+      <span class="sec-count" id="todayCount"></span>
+    </div>
+    <div class="list" id="todayList"></div>
+    <p class="swipe-hint" id="swipeHint">‹ glisse pour changer de jour ›</p>
+  </section>
+  </div>
+
+
+  <section>
+    <div class="sec-head">
+      <h2 class="sec-title">Vue d'ensemble</h2>
+      <div class="month-nav">
+        <button id="prevMonth" aria-label="Mois précédent">‹</button>
+        <span class="month-label" id="monthLabel"></span>
+        <button id="nextMonth" aria-label="Mois suivant">›</button>
+      </div>
+    </div>
+    <div class="weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    <div class="grid" id="grid"></div>
+    <div class="stat" id="stat"></div>
+  </section>
+
+  <button class="edit-btn" id="editBtn">
+    <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    Modifier mes exercices
+  </button>
+
+  <div class="sheet-backdrop" id="backdrop"></div>
+  <div class="sheet" id="sheet">
+    <h2>Mes exercices</h2>
+    <p class="sub">Renomme, retire ou ajoute. C'est ta liste, elle t'appartient.</p>
+    <div id="exEditList"></div>
+    <div class="add-row">
+      <input id="addInput" type="text" placeholder="Ajouter un exercice…" autocomplete="off">
+      <button id="addBtn">Ajouter</button>
+    </div>
+    <button class="done-btn" id="doneBtn">Terminé</button>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+  const STORE_KEY = "carnet-entretien-v1";
+  const DEFAULTS = [
+    {name:"Pompes classiques", note:""},
+    {name:"Pompes diamant / écartées", note:""},
+    {name:"Squats bulgares", note:""},
+    {name:"Soulevé de terre jambes tendues", note:""},
+    {name:"Levées de pieds sur marche", note:""},
+    {name:"Tirage horizontal (rowing)", note:""},
+    {name:"Tractions", note:"Prise neutre ou pronation"},
+    {name:"Pull-over", note:"Élastique (haut vers le bas)"},
+    {name:"Élévations latérales", note:"Élastique (levé sur le côté)"},
+    {name:"Face-pull", note:"Élastique (vers le visage)"},
+    {name:"Planche (gainage)", note:""}
+  ];
+  const MONTHS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  const DAYS = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+
+  function uid(){ return Math.random().toString(36).slice(2,9); }
+  function ymd(d){
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+  function loadState(){
+    try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)); if(s && s.exercises) return s; }catch(e){}
+    return { exercises: DEFAULTS.map(d=>({id:uid(),name:d.name,note:d.note})), log:{} };
+  }
+  function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+
+  let state = loadState();
+  const now = new Date();
+  const todayKey = ymd(now);
+  let view = { y: now.getFullYear(), m: now.getMonth() };
+  let currentKey = todayKey;
+
+  function keyToDate(key){ const p = key.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function relLabel(key){
+    const a = keyToDate(key); a.setHours(0,0,0,0);
+    const b = keyToDate(todayKey); b.setHours(0,0,0,0);
+    const diff = Math.round((a - b) / 86400000);
+    if(diff === 0) return "aujourd'hui";
+    if(diff === -1) return "hier";
+    if(diff === 1) return "demain";
+    if(diff < 0) return "il y a " + (-diff) + " jours";
+    return "dans " + diff + " jours";
+  }
+
+  // ---------- En-tête ----------
+  function renderDate(){
+    const d = keyToDate(currentKey);
+    const dl = document.getElementById("dateLine");
+    dl.innerHTML = DAYS[d.getDay()] + " <span class='day-num'>" + d.getDate() + "</span> " + MONTHS[d.getMonth()];
+    document.getElementById("relLabel").textContent = relLabel(currentKey);
+    document.querySelector(".day-sub").classList.toggle("past", currentKey !== todayKey);
+  }
+
+  // ---------- Liste du jour ----------
+  function renderToday(){
+    const list = document.getElementById("todayList");
+    list.innerHTML = "";
+    const done = state.log[currentKey] || [];
+    if(state.exercises.length === 0){
+      list.innerHTML = "<div class='empty-note'>Aucun exercice pour l'instant.<br>Ajoute les tiens avec « Modifier mes exercices ».</div>";
+      document.getElementById("todayCount").textContent = "";
+      return;
+    }
+    state.exercises.forEach(ex=>{
+      const isDone = done.indexOf(ex.id) !== -1;
+      const row = document.createElement("div");
+      row.className = "item" + (isDone ? " done" : "");
+      row.innerHTML =
+        "<span class='box'><svg viewBox='0 0 24 24'><path d='M4 12l5 5L20 6'/></svg></span>" +
+        "<span class='labels'><span class='name'></span></span>";
+      row.querySelector(".name").textContent = ex.name;
+      if(ex.note){
+        const n = document.createElement("span");
+        n.className = "note"; n.textContent = ex.note;
+        row.querySelector(".labels").appendChild(n);
+      }
+      row.addEventListener("click", ()=> toggle(ex.id));
+      list.appendChild(row);
+    });
+    document.getElementById("todayCount").textContent = done.length + " / " + state.exercises.length;
+  }
+
+  function toggle(exId){
+    const arr = state.log[currentKey] ? state.log[currentKey].slice() : [];
+    const i = arr.indexOf(exId);
+    if(i === -1) arr.push(exId); else arr.splice(i,1);
+    if(arr.length) state.log[currentKey] = arr; else delete state.log[currentKey];
+    saveState();
+    renderToday(); renderGrid(); renderStat();
+  }
+
+  // ---------- Vue d'ensemble ----------
+  function renderGrid(){
+    document.getElementById("monthLabel").textContent = MONTHS[view.m] + " " + view.y;
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+    const first = new Date(view.y, view.m, 1);
+    const offset = (first.getDay() + 6) % 7; // lundi = 0
+    const daysInMonth = new Date(view.y, view.m+1, 0).getDate();
+    const total = state.exercises.length || 1;
+
+    for(let i=0;i<offset;i++){
+      const b = document.createElement("div");
+      b.className = "cell blank";
+      grid.appendChild(b);
+    }
+    for(let d=1; d<=daysInMonth; d++){
+      const key = view.y+"-"+String(view.m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+      const count = (state.log[key] || []).length;
+      const cell = document.createElement("div");
+      cell.className = "cell" + (count>0 ? " has" : "") + (key===todayKey ? " today" : "") + (key===currentKey ? " sel" : "");
+      const op = count>0 ? (0.28 + 0.72 * Math.min(count/total,1)).toFixed(2) : 0;
+      cell.innerHTML = "<span class='fill' style='opacity:"+op+"'></span><span class='num'>"+d+"</span>";
+      cell.addEventListener("click", ()=> setCurrentDay(key, 0));
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderStat(){
+    const el = document.getElementById("stat");
+    let active = 0;
+    const prefix = view.y+"-"+String(view.m+1).padStart(2,"0")+"-";
+    Object.keys(state.log).forEach(k=>{
+      if(k.indexOf(prefix)===0 && state.log[k].length>0) active++;
+    });
+    el.innerHTML = "<b>" + active + "</b> jour" + (active>1?"s":"") + " actif" + (active>1?"s":"") + " en " + MONTHS[view.m] + ".";
+  }
+
+  document.getElementById("prevMonth").addEventListener("click", ()=>{
+    view.m--; if(view.m<0){view.m=11;view.y--;} renderGrid(); renderStat();
+  });
+  document.getElementById("nextMonth").addEventListener("click", ()=>{
+    view.m++; if(view.m>11){view.m=0;view.y++;} renderGrid(); renderStat();
+  });
+
+  // ---------- Navigation par jour (swipe) ----------
+  const dayPanel = document.getElementById("dayPanel");
+
+  function setCurrentDay(key, animDir){
+    currentKey = key;
+    const d = keyToDate(key);
+    view = { y: d.getFullYear(), m: d.getMonth() };
+    renderDate(); renderToday(); renderGrid(); renderStat();
+    if(animDir){
+      dayPanel.style.transition = "none";
+      dayPanel.style.transform = "translateX(" + (animDir>0 ? 50 : -50) + "px)";
+      dayPanel.style.opacity = "0";
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){
+        dayPanel.style.transition = "transform .24s ease, opacity .24s ease";
+        dayPanel.style.transform = ""; dayPanel.style.opacity = "";
+      }); });
+    } else {
+      dayPanel.style.transition = "transform .2s ease, opacity .2s ease";
+      dayPanel.style.transform = ""; dayPanel.style.opacity = "";
+    }
+  }
+  function goToDay(delta){
+    const h = document.getElementById("swipeHint"); if(h) h.style.display = "none";
+    const d = keyToDate(currentKey); d.setDate(d.getDate() + delta);
+    setCurrentDay(ymd(d), delta > 0 ? 1 : -1);
+  }
+  document.getElementById("todayBtn").addEventListener("click", ()=> setCurrentDay(todayKey, 0));
+
+  (function(){
+    let sx=0, sy=0, dragging=false, decided=false, horiz=false;
+    dayPanel.addEventListener("touchstart", function(e){
+      if(e.touches.length !== 1) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      dragging = true; decided = false; horiz = false;
+      dayPanel.style.transition = "none";
+    }, {passive:true});
+    dayPanel.addEventListener("touchmove", function(e){
+      if(!dragging) return;
+      const dx = e.touches[0].clientX - sx;
+      const dy = e.touches[0].clientY - sy;
+      if(!decided && (Math.abs(dx) > 8 || Math.abs(dy) > 8)){
+        decided = true; horiz = Math.abs(dx) > Math.abs(dy);
+      }
+      if(decided && horiz){
+        e.preventDefault();
+        const clamped = Math.max(-90, Math.min(90, dx * 0.7));
+        dayPanel.style.transform = "translateX(" + clamped + "px)";
+        dayPanel.style.opacity = String(Math.max(0.45, 1 - Math.abs(dx)/500));
+      }
+    }, {passive:false});
+    function endDrag(e){
+      if(!dragging) return;
+      dragging = false;
+      const dx = (e.changedTouches ? e.changedTouches[0].clientX : sx) - sx;
+      if(horiz && Math.abs(dx) > 55){
+        goToDay(dx > 0 ? -1 : 1);
+      } else {
+        dayPanel.style.transition = "transform .2s ease, opacity .2s ease";
+        dayPanel.style.transform = ""; dayPanel.style.opacity = "";
+      }
+    }
+    dayPanel.addEventListener("touchend", endDrag, {passive:true});
+    dayPanel.addEventListener("touchcancel", endDrag, {passive:true});
+  })();
+
+  // ---------- Panneau d'édition ----------
+  const backdrop = document.getElementById("backdrop");
+  const sheet = document.getElementById("sheet");
+  function openSheet(){ renderEditList(); backdrop.classList.add("open"); sheet.classList.add("open"); }
+  function closeSheet(){ backdrop.classList.remove("open"); sheet.classList.remove("open"); }
+  document.getElementById("editBtn").addEventListener("click", openSheet);
+  document.getElementById("doneBtn").addEventListener("click", closeSheet);
+  backdrop.addEventListener("click", closeSheet);
+
+  function renderEditList(){
+    const box = document.getElementById("exEditList");
+    box.innerHTML = "";
+    state.exercises.forEach(ex=>{
+      const row = document.createElement("div");
+      row.className = "ex-row";
+      const fields = document.createElement("div");
+      fields.className = "ex-fields";
+      const input = document.createElement("input");
+      input.type = "text"; input.value = ex.name; input.placeholder = "Nom de l'exercice";
+      input.addEventListener("input", ()=>{ ex.name = input.value; saveState(); renderToday(); });
+      const noteInput = document.createElement("input");
+      noteInput.type = "text"; noteInput.className = "note-input";
+      noteInput.value = ex.note || ""; noteInput.placeholder = "Précision (optionnel)";
+      noteInput.addEventListener("input", ()=>{ ex.note = noteInput.value; saveState(); renderToday(); });
+      fields.appendChild(input); fields.appendChild(noteInput);
+      const rm = document.createElement("button");
+      rm.className = "rm"; rm.textContent = "×"; rm.setAttribute("aria-label","Retirer");
+      rm.addEventListener("click", ()=>{
+        state.exercises = state.exercises.filter(e=>e.id!==ex.id);
+        saveState(); renderEditList(); renderToday(); renderGrid(); renderStat();
+      });
+      row.appendChild(fields); row.appendChild(rm);
+      box.appendChild(row);
+    });
+  }
+  function addExercise(){
+    const input = document.getElementById("addInput");
+    const name = input.value.trim();
+    if(!name) return;
+    state.exercises.push({id:uid(), name:name, note:""});
+    input.value = "";
+    saveState(); renderEditList(); renderToday(); renderGrid(); renderStat();
+  }
+  document.getElementById("addBtn").addEventListener("click", addExercise);
+  document.getElementById("addInput").addEventListener("keydown", e=>{ if(e.key==="Enter") addExercise(); });
+
+  // ---------- Init ----------
+  renderDate(); renderToday(); renderGrid(); renderStat();
+})();
+</script>
+</body>
+</html>
